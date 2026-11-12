@@ -310,47 +310,83 @@ export './app_navigation_ext.dart';
 export './number_ext.dart';
 ''';
 
-const fcmServicesContent = '''
+const fcmServicesContent = r'''
 import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+/// Handles messages received while the app is in the background or terminated.
+///
+/// Must be a top-level function (not a class member) so it can run in its own
+/// isolate.
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  //TODO: handle background data messages if needed.
+  // If you use other Firebase services here, call `Firebase.initializeApp()`
+  // first, because this runs in a separate isolate.
+}
+
+/// Firebase Cloud Messaging + local notifications setup.
+///
+/// ### init notification:
+/// call initNotifications() method to initialize notifications
+/// ```
+/// Example:
+/// Future<void> main() async {
+///   WidgetsFlutterBinding.ensureInitialized();
+///   await Firebase.initializeApp();
+///   await FcmServices.instance.initNotifications();
+///   runApp(MyApp());
+/// }
+/// ```
+///
+///  Warning:
+/// ----------------
+///  - This code is just basic setup, you may need to add more
+///    functionalities as per your requirement.
+///  - FCM needs some setups in platform specific folders. You should do that
+///    before using this code.
+///  - The project should be connected with a firebase project and Cloud messaging
+///    should be enabled in firebase.
 class FcmServices {
   //TODO:complete notification setup
-  ///
-  ///### init notification:
-  /// call initNotifications() method to initialize notifications
-  /// ```
-  /// Example:
-  /// Future<void> main()async{
-  ///   await FcmServices.instance.initNotifications();
-  ///   runApp(MyApp());
-  /// }
-  /// ```
-  ///
-  ///  Warning:
-  /// ----------------
-  ///  - This code is just basic setup, you may need to add more
-  ///    functionalities as per your requirement.
-  ///  - FCM needs some setups in platform specific folders. You should do that
-  ///    before using this code.
-  ///  - The project should be connected with a firebase project and Cloud messaging
-  ///    should be enabled in firebase.
-  ///
 
-  static FcmServices instance = FcmServices._internal();
-  factory FcmServices() {
-    return instance;
-  }
+  static final FcmServices instance = FcmServices._internal();
+  factory FcmServices() => instance;
+  FcmServices._internal();
 
-  final firebaseMessaging = FirebaseMessaging.instance;
-  final locaNotification = FlutterLocalNotificationsPlugin();
+  final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
+  final FlutterLocalNotificationsPlugin _localNotifications =
+      FlutterLocalNotificationsPlugin();
+
+  bool _isInitialized = false;
+
+  /// Android channel used for notifications shown while the app is in the
+  /// foreground. //TODO: change channel id/name/description
+  static const AndroidNotificationChannel _androidChannel =
+      AndroidNotificationChannel(
+    'high_importance_channel',
+    'High Importance Notifications',
+    description: 'This channel is used for important notifications.',
+    importance: Importance.max,
+  );
 
   Future<void> initNotifications() async {
-    await firebaseMessaging.requestPermission();
-    await _initFcm();
+    // Prevent duplicate listeners if called more than once.
+    if (_isInitialized) return;
+    _isInitialized = true;
+
+    // Local notifications must be ready before any message is handled.
     await _initLocalNotifications();
+
+    final settings = await _firebaseMessaging.requestPermission();
+    if (settings.authorizationStatus == AuthorizationStatus.denied) {
+      debugPrint('FcmServices: notification permission denied');
+    }
+
+    await _initFcm();
   }
 
   Future<void> _initLocalNotifications() async {
@@ -358,38 +394,56 @@ class FcmServices {
     const AndroidInitializationSettings androidInitializationSettings =
         AndroidInitializationSettings(
             '@mipmap/ic_launcher'); //TODO: change notification icon
-    //IOS settings
-    DarwinInitializationSettings darwinInitializationSettings =
-        const DarwinInitializationSettings();
+    //IOS settings - permissions are requested by FirebaseMessaging instead.
+    const DarwinInitializationSettings darwinInitializationSettings =
+        DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
     //Initialization of local notification settings
-    final InitializationSettings initializationSettings =
+    const InitializationSettings initializationSettings =
         InitializationSettings(
       android: androidInitializationSettings,
       iOS: darwinInitializationSettings,
     );
 
-    locaNotification.initialize(
-      initializationSettings,
-      onDidReceiveNotificationResponse: (details) {
-        final message = RemoteMessage.fromMap(jsonDecode(details.payload!));
-        _handleMessage(message);
-      },
+    await _localNotifications.initialize(
+      settings: initializationSettings,
+      onDidReceiveNotificationResponse: (details) =>
+          _handlePayload(details.payload),
     );
+
+    // Create the Android channel up front (Android 8.0+).
+    await _localNotifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(_androidChannel);
+
+    // Handle the app being launched by tapping a local notification.
+    final launchDetails =
+        await _localNotifications.getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp ?? false) {
+      _handlePayload(launchDetails!.notificationResponse?.payload);
+    }
   }
 
   Future<void> _initFcm() async {
+    // Handle messages while the app is in the background or terminated.
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
     //Sets the presentation options for Apple notifications when received in the foreground.
-    await FirebaseMessaging.instance
-        .setForegroundNotificationPresentationOptions(
+    await _firebaseMessaging.setForegroundNotificationPresentationOptions(
       alert: true,
       badge: true,
       sound: true,
     );
-    //Showing notification when app in forground
-    FirebaseMessaging.onMessage.listen(_showForgroundNotification);
+    //Showing notification when app in foreground
+    FirebaseMessaging.onMessage.listen(_showForegroundNotification);
 
     //Handle notification when app is opened from terminated state
-    FirebaseMessaging.instance.getInitialMessage().then(_handleMessage);
+    final initialMessage = await _firebaseMessaging.getInitialMessage();
+    _handleMessage(initialMessage);
 
     //Stream of event when open app from background
     FirebaseMessaging.onMessageOpenedApp.listen(_handleMessage);
@@ -397,49 +451,60 @@ class FcmServices {
 
   ///To get FCM token for the firebase push notifications
   Future<String?> getFcmToken() async {
-    final token = await firebaseMessaging.getToken();
-    return token;
+    // getToken() is deprecated in favour of register()/onRegistered, which
+    // return a Firebase Installation ID instead of an FCM token. Keep using
+    // getToken() until your backend supports FID-based direct sends.
+    // ignore: deprecated_member_use
+    return _firebaseMessaging.getToken();
+  }
+
+  /// Decodes a local notification payload back into a [RemoteMessage].
+  void _handlePayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    try {
+      final map = jsonDecode(payload) as Map<String, dynamic>;
+      _handleMessage(RemoteMessage.fromMap(map));
+    } catch (e) {
+      debugPrint('FcmServices: invalid notification payload: $e');
+    }
   }
 
   ///Handle messages
   void _handleMessage(RemoteMessage? message) {
-    if (message != null) {
-      //TODO: write code for handle message - Navigate to specific screen if needed
-    }
+    if (message == null) return;
+    //TODO: write code for handle message - Navigate to specific screen if needed
   }
 
-  ///handle forground message with local notifications
-  Future<void> _showForgroundNotification(RemoteMessage message) async {
-    const AndroidNotificationDetails androidNotificationDetails =
+  ///Handle foreground message with local notifications
+  Future<void> _showForegroundNotification(RemoteMessage message) async {
+    final notification = message.notification;
+    // Data-only messages have nothing to display.
+    if (notification == null) return;
+
+    // On iOS the system already shows foreground notifications because of
+    // setForegroundNotificationPresentationOptions; showing a local one too
+    // would duplicate it.
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+
+    final AndroidNotificationDetails androidNotificationDetails =
         AndroidNotificationDetails(
-      'channel id',
-      'channel name',
-      channelDescription: 'channel description',
+      _androidChannel.id,
+      _androidChannel.name,
+      channelDescription: _androidChannel.description,
       importance: Importance.max,
       priority: Priority.high,
-      ticker: 'ticker',
     );
 
-    const DarwinNotificationDetails darwinNotificationDetails =
-        DarwinNotificationDetails();
-
-    const NotificationDetails notificationDetails = NotificationDetails(
-      android: androidNotificationDetails,
-      iOS: darwinNotificationDetails,
-    );
-
-    locaNotification.show(
-      message.hashCode,
-      '\${message.notification?.title}',
-      '\${message.notification?.body}',
-      notificationDetails,
+    await _localNotifications.show(
+      id: message.messageId?.hashCode ?? notification.hashCode,
+      title: notification.title,
+      body: notification.body,
+      notificationDetails:
+          NotificationDetails(android: androidNotificationDetails),
       payload: jsonEncode(message.toMap()),
     );
   }
-
-  FcmServices._internal();
 }
-
 ''';
 
 const sharedPrefsServices = '''

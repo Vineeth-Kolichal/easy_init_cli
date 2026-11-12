@@ -57,7 +57,7 @@ class CreateServices extends Command {
   Future<void> createFcmHelper() => _createService(
         label: "FCM helper",
         dependencies:
-            "firebase_core firebase_messaging flutter_local_notifications",
+            "firebase_core firebase_messaging flutter_local_notifications:^23.0.1",
         fileName: "fcm_services.dart",
         content: fcmServicesContent,
       );
