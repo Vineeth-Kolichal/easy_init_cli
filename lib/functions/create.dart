@@ -8,7 +8,7 @@ void createListDirectories(List<Directory> directories) {
   }
 }
 
-void createFiles(List<FileModel> files) async {
+Future<void> createFiles(List<FileModel> files) async {
   for (var f in files) {
     File file = File(f.filePath);
     await file.writeAsString(f.content);
