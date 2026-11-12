@@ -116,6 +116,31 @@ class TddCleanStructure extends Structure {
         path: "ai_docs",
       ),
     ),
+    CleanDirName.skillCreateFeature: Directory(
+      replaceAsExpected(
+        path: ".claude/skills/create-feature",
+      ),
+    ),
+    CleanDirName.skillApiIntegration: Directory(
+      replaceAsExpected(
+        path: ".claude/skills/api-integration",
+      ),
+    ),
+    CleanDirName.skillBuildUi: Directory(
+      replaceAsExpected(
+        path: ".claude/skills/build-ui",
+      ),
+    ),
+    CleanDirName.skillWriteTests: Directory(
+      replaceAsExpected(
+        path: ".claude/skills/write-tests",
+      ),
+    ),
+    CleanDirName.agentRules: Directory(
+      replaceAsExpected(
+        path: ".agents/rules",
+      ),
+    ),
   };
 
   Directory _getDir(String key) {
@@ -237,6 +262,66 @@ class TddCleanStructure extends Structure {
           apiFlowGuideArgs,
         ),
         FileModel(
+          _getDir(CleanDirName.aiDocs).path,
+          "ui_guide.md",
+          uiGuideArgs,
+        ),
+        FileModel(
+          _getDir(CleanDirName.aiDocs).path,
+          "testing_guide.md",
+          testingGuideArgs,
+        ),
+        FileModel(
+          Directory.current.path,
+          "AGENTS.md",
+          agentsMdArgs,
+        ),
+        FileModel(
+          Directory.current.path,
+          "CLAUDE.md",
+          claudeMdArgs,
+        ),
+        FileModel(
+          _getDir(CleanDirName.skillCreateFeature).path,
+          "SKILL.md",
+          createFeatureSkillArgs,
+        ),
+        FileModel(
+          _getDir(CleanDirName.skillApiIntegration).path,
+          "SKILL.md",
+          apiIntegrationSkillArgs,
+        ),
+        FileModel(
+          _getDir(CleanDirName.skillBuildUi).path,
+          "SKILL.md",
+          buildUiSkillArgs,
+        ),
+        FileModel(
+          _getDir(CleanDirName.skillWriteTests).path,
+          "SKILL.md",
+          writeTestsSkillArgs,
+        ),
+        FileModel(
+          _getDir(CleanDirName.agentRules).path,
+          "architecture.md",
+          agentRuleArchitectureArgs,
+        ),
+        FileModel(
+          _getDir(CleanDirName.agentRules).path,
+          "theming.md",
+          agentRuleThemingArgs,
+        ),
+        FileModel(
+          _getDir(CleanDirName.agentRules).path,
+          "ui-structure.md",
+          agentRuleUiStructureArgs,
+        ),
+        FileModel(
+          _getDir(CleanDirName.agentRules).path,
+          "testing.md",
+          agentRuleTestingArgs,
+        ),
+        FileModel(
           Directory.current.path,
           "README.md",
           readmeContentArgs,
@@ -294,7 +379,7 @@ class TddCleanStructure extends Structure {
         FileModel(
           _getDir(CleanDirName.extensions).path,
           "theme_ext.dart",
-          themeExtContent,
+          cleanThemeExtContent,
         ),
         FileModel(
           _getDir(CleanDirName.extensions).path,
@@ -329,12 +414,17 @@ class TddCleanStructure extends Structure {
         FileModel(
           _getDir(CleanDirName.theme).path,
           "theme.dart",
-          theme,
+          cleanThemeBarrelContent,
         ),
         FileModel(
           _getDir(CleanDirName.theme).path,
-          "theme_service.dart",
-          cleanThemeServiceContent,
+          "app_palette.dart",
+          cleanAppPaletteContent,
+        ),
+        FileModel(
+          _getDir(CleanDirName.theme).path,
+          "theme_cubit.dart",
+          cleanThemeCubitContent,
         ),
         FileModel(
           _getDir(CleanDirName.theme).path,
@@ -577,4 +667,9 @@ class CleanDirName {
   static String homeBloc = "home_bloc";
   static String sampleBloc = "sample_bloc";
   static String aiDocs = "ai_docs";
+  static String skillCreateFeature = "skill_create_feature";
+  static String skillApiIntegration = "skill_api_integration";
+  static String skillBuildUi = "skill_build_ui";
+  static String skillWriteTests = "skill_write_tests";
+  static String agentRules = "agent_rules";
 }
