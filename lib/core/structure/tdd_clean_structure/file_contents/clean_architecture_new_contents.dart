@@ -1,12 +1,10 @@
-String cleanAppContent = '''
+String cleanAppContent = r'''
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/dependency_injection/config/configure_injection.dart';
 import 'core/routes/app_router.dart';
 import 'core/theme/theme.dart';
-
-import 'core/theme/theme_service.dart';
 import 'features/sample/presentation/blocs/sample_bloc/sample_bloc.dart';
 
 class MyApp extends StatelessWidget {
@@ -14,21 +12,19 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    //Text styles
-    TextTheme appTextTheme = AppTextStyles.getTextTheme();
-    //Theme
-    AppTheme theme = AppTheme(appTextTheme);
     return MultiBlocProvider(
       // Providing multiple blocs at the root of the widget tree
-      providers: [BlocProvider(create: (context) => getIt<SampleBloc>())],
-      child: ValueListenableBuilder(
-        valueListenable: ThemeService.isDarkThemeNotifier,
-        builder: (context, isDark, child) {
+      providers: [
+        BlocProvider.value(value: getIt<ThemeCubit>()),
+        BlocProvider(create: (context) => getIt<SampleBloc>()),
+      ],
+      child: BlocBuilder<ThemeCubit, ThemeMode>(
+        builder: (context, themeMode) {
           return MaterialApp.router(
             title: "App title",
-            themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
-            theme: theme.light(),
-            darkTheme: theme.dark(),
+            themeMode: themeMode,
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
             routerConfig: AppRouter.router,
           );
         },
@@ -38,14 +34,13 @@ class MyApp extends StatelessWidget {
 }
 ''';
 
-String cleanLoadingContent = '''
+String cleanLoadingContent = r'''
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/extensions/theme_ext.dart';
-import '../../core/theme/app_colors.dart';
 
 class Loading extends StatelessWidget {
   ///Example:
@@ -73,22 +68,22 @@ class Loading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    AppColors? appColors = context.appColors;
     if (!isLoading) {
       return child;
     }
+    final colorScheme = context.colorScheme;
 
     return Stack(
       children: [
         child,
         Container(
-          color: appColors?.kBlack.withValues(alpha: 0.3),
+          color: colorScheme.scrim.withValues(alpha: 0.3),
           child: Center(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 30),
               height: 70,
               decoration: BoxDecoration(
-                color: appColors?.surfaceColor,
+                color: colorScheme.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(7),
               ),
               child: Row(
@@ -227,64 +222,75 @@ class AppRouter {
 }
 ''';
 
-String cleanColorsContent = '''
+String cleanColorsContent = r'''
 import 'package:flutter/material.dart';
 
+import 'app_palette.dart';
+
+/// App-specific colour roles that Material's [ColorScheme] does not provide.
+///
+/// Standard roles (primary, surface, onSurface, error, outline, scrim, ...)
+/// come from `context.colorScheme`. Only add a token here when no
+/// [ColorScheme] role fits.
+///
+/// Access with `context.appColors`.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
-  //TODO: Add branding based theme colors
-  final Color? primary;
-  final Color? secondary;
+  //TODO: add your app-specific colour tokens
+  final Color success;
+  final Color onSuccess;
+  final Color warning;
+  final Color onWarning;
 
-  //Utility colors
-  final Color? surfaceColor;
-  final Color? onSurface;
-  final Color? appBarColor;
-  final Color? contentBorder;
-  final Color? subtext;
-  final Color? cardBg;
-  final Color? errorRed;
+  /// Secondary / helper text.
+  final Color textMuted;
 
-  //constant colors
-  final Color kBlack;
-  final Color kWhite;
+  /// Borders of inputs, cards and dividers.
+  final Color border;
 
   const AppColors({
-    required this.primary,
-    required this.secondary,
-    required this.surfaceColor,
-    required this.onSurface,
-    required this.appBarColor,
-    required this.contentBorder,
-    required this.subtext,
-    this.cardBg,
-    this.errorRed,
-    this.kBlack = Colors.black,
-    this.kWhite = Colors.white,
+    required this.success,
+    required this.onSuccess,
+    required this.warning,
+    required this.onWarning,
+    required this.textMuted,
+    required this.border,
   });
+
+  static const AppColors light = AppColors(
+    success: AppPalette.successLight,
+    onSuccess: AppPalette.white,
+    warning: AppPalette.warningLight,
+    onWarning: AppPalette.white,
+    textMuted: AppPalette.slate500,
+    border: AppPalette.slate300,
+  );
+
+  static const AppColors dark = AppColors(
+    success: AppPalette.successDark,
+    onSuccess: AppPalette.black,
+    warning: AppPalette.warningDark,
+    onWarning: AppPalette.black,
+    textMuted: AppPalette.slate400,
+    border: AppPalette.slate700,
+  );
 
   @override
   AppColors copyWith({
-    Color? primary,
-    Color? secondary,
-    Color? surfaceColor,
-    Color? onSurface,
-    Color? appBarColor,
-    Color? contentBorder,
-    Color? subtext,
-    Color? cardBg,
-    Color? errorRed,
+    Color? success,
+    Color? onSuccess,
+    Color? warning,
+    Color? onWarning,
+    Color? textMuted,
+    Color? border,
   }) {
     return AppColors(
-      primary: primary ?? this.primary,
-      secondary: secondary ?? this.secondary,
-      surfaceColor: surfaceColor ?? this.surfaceColor,
-      onSurface: onSurface ?? this.onSurface,
-      appBarColor: appBarColor ?? this.appBarColor,
-      contentBorder: contentBorder ?? this.contentBorder,
-      subtext: subtext ?? this.subtext,
-      cardBg: cardBg ?? this.cardBg,
-      errorRed: errorRed ?? this.errorRed,
+      success: success ?? this.success,
+      onSuccess: onSuccess ?? this.onSuccess,
+      warning: warning ?? this.warning,
+      onWarning: onWarning ?? this.onWarning,
+      textMuted: textMuted ?? this.textMuted,
+      border: border ?? this.border,
     );
   }
 
@@ -292,159 +298,164 @@ class AppColors extends ThemeExtension<AppColors> {
   AppColors lerp(covariant ThemeExtension<AppColors>? other, double t) {
     if (other is! AppColors) return this;
     return AppColors(
-      primary: Color.lerp(primary, other.primary, t),
-      secondary: Color.lerp(secondary, other.secondary, t),
-      surfaceColor: Color.lerp(surfaceColor, other.surfaceColor, t),
-      onSurface: Color.lerp(onSurface, other.onSurface, t),
-      appBarColor: Color.lerp(appBarColor, other.appBarColor, t),
-      contentBorder: Color.lerp(contentBorder, other.contentBorder, t),
-      subtext: Color.lerp(subtext, other.subtext, t),
-      cardBg: Color.lerp(cardBg, other.cardBg, t),
-      errorRed: Color.lerp(errorRed, other.errorRed, t),
+      success: Color.lerp(success, other.success, t)!,
+      onSuccess: Color.lerp(onSuccess, other.onSuccess, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+      onWarning: Color.lerp(onWarning, other.onWarning, t)!,
+      textMuted: Color.lerp(textMuted, other.textMuted, t)!,
+      border: Color.lerp(border, other.border, t)!,
     );
   }
 }
 ''';
 
-String cleanThemeContent = '''
+String cleanThemeContent = r'''
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_palette.dart';
+import 'typography/app_text_styles.dart';
 
-class AppTheme {
-  final TextTheme textTheme;
+/// Builds the app's light and dark [ThemeData].
+///
+/// Both themes are built once and cached. Style widgets here through component
+/// themes (buttons, inputs, dialogs, ...) instead of styling each widget by
+/// hand, so screens only need `Theme.of(context)`.
+abstract final class AppTheme {
+  static final ThemeData light = _build(_lightScheme, AppColors.light);
+  static final ThemeData dark = _build(_darkScheme, AppColors.dark);
 
-  const AppTheme(this.textTheme);
-
-  //Light theme Colors
-  static AppColors lightThemeColors() => const AppColors(
-    primary: Color(0xFF135BEC),
-    secondary: Color(0xFFD3F5B7),
-    surfaceColor: Color(0xFFF6F6F8),
-    onSurface: Color(0xFF000000),
-    appBarColor: Color(0xFFFFFFFF),
-    contentBorder: Color(0xFF334155),
-    subtext: Color(0xFF64748B),
-    cardBg: Color(0xFFFFFFFF),
-    errorRed: Color(0xFFFF3B30),
+  // Seeded tonal palette, with the brand colours pinned so they are exact.
+  static final ColorScheme _lightScheme = ColorScheme.fromSeed(
+    seedColor: AppPalette.brandBlue,
+    brightness: Brightness.light,
+  ).copyWith(
+    primary: AppPalette.brandBlue,
+    onPrimary: AppPalette.white,
+    secondary: AppPalette.brandMint,
+    surface: AppPalette.grey50,
+    surfaceContainer: AppPalette.white,
+    onSurface: AppPalette.black,
+    error: AppPalette.errorLight,
+    onError: AppPalette.white,
   );
-  // Light theme ColorScheme
-  static ColorScheme lightScheme() {
-    return ColorScheme.fromSeed(
-      seedColor: const Color(0xFF135BEC),
-      brightness: Brightness.light,
-      errorContainer: const Color(0xFFFFF2EC),
-      onErrorContainer: const Color(0xFFF44336),
+
+  static final ColorScheme _darkScheme = ColorScheme.fromSeed(
+    seedColor: AppPalette.brandBlue,
+    brightness: Brightness.dark,
+  ).copyWith(
+    primary: AppPalette.brandBlue,
+    onPrimary: AppPalette.white,
+    secondary: AppPalette.brandTeal,
+    surface: AppPalette.dark900,
+    surfaceContainer: AppPalette.dark800,
+    onSurface: AppPalette.white,
+    error: AppPalette.errorDark,
+    onError: AppPalette.white,
+  );
+
+  static ThemeData _build(ColorScheme scheme, AppColors appColors) {
+    final textTheme = AppTextStyles.getTextTheme().apply(
+      bodyColor: scheme.onSurface,
+      displayColor: scheme.onSurface,
+    );
+    const radius = BorderRadius.all(Radius.circular(16));
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      extensions: <ThemeExtension<dynamic>>[appColors],
+      // fontFamily: FontFamily.inter,
+      textTheme: textTheme,
+      scaffoldBackgroundColor: scheme.surface,
+      canvasColor: scheme.surfaceContainer,
+
+      appBarTheme: AppBarTheme(
+        scrolledUnderElevation: 0,
+        backgroundColor: scheme.surfaceContainer,
+        foregroundColor: scheme.onSurface,
+      ),
+
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          elevation: 0,
+          minimumSize: const Size.fromHeight(56),
+          shape: const RoundedRectangleBorder(borderRadius: radius),
+          textStyle: textTheme.labelLarge?.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+          ),
+        ),
+      ),
+
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(56),
+          shape: const RoundedRectangleBorder(borderRadius: radius),
+        ),
+      ),
+
+      inputDecorationTheme: InputDecorationTheme(
+        contentPadding: const EdgeInsets.all(16),
+        hintStyle: textTheme.bodyMedium?.copyWith(color: appColors.textMuted),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: appColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: scheme.primary),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: scheme.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: scheme.error),
+        ),
+      ),
+
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surfaceContainerHigh,
+        shape: const RoundedRectangleBorder(borderRadius: radius),
+      ),
+
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(10)),
+        ),
+      ),
+
+      cardTheme: CardThemeData(
+        color: scheme.surfaceContainer,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(borderRadius: radius),
+      ),
+
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        elevation: 0,
+        backgroundColor: scheme.surface,
+        selectedItemColor: scheme.primary,
+        unselectedItemColor: scheme.onSurface.withValues(alpha: 0.5),
+        showSelectedLabels: false,
+        showUnselectedLabels: false,
+        type: BottomNavigationBarType.fixed,
+      ),
     );
   }
-
-  ThemeData light() {
-    return theme(lightScheme(), lightThemeColors());
-  }
-
-  //Dark Theme colors
-  static AppColors darkThemeColors() => const AppColors(
-    primary: Color(0xFF135BEC),
-    secondary: Color(0xFF1DE9B6),
-    surfaceColor: Color(0xFF101622),
-    onSurface: Color(0xFFFFFFFF),
-    appBarColor: Color(0xFF1F1F1F),
-    contentBorder: Color(0xFF334155),
-    subtext: Color(0xFF64748B),
-    cardBg: Color(0xFF1F1F1F),
-    errorRed: Color(0xFFFF453A),
-  );
-
-  //Dark ColorScheme
-  static ColorScheme darkScheme() {
-    return ColorScheme.fromSeed(
-      seedColor: const Color(0xFF135BEC),
-      brightness: Brightness.dark,
-      error: const Color(0xFFCF6679),
-      onError: const Color(0xFF1E1213),
-      errorContainer: const Color(0xFF8E001A),
-      onErrorContainer: const Color(0xFFFFDAD6),
-    );
-  }
-
-  ThemeData dark() {
-    return theme(darkScheme(), darkThemeColors());
-  }
-
-  ThemeData theme(ColorScheme colorScheme, AppColors appColors) => ThemeData(
-    //Material 3 style
-    useMaterial3: true,
-
-    // Theme mode
-    brightness: colorScheme.brightness,
-
-    //Color scheme -set of all colors
-    colorScheme: colorScheme,
-
-    //Theme extensions
-    extensions: <ThemeExtension<dynamic>>[appColors],
-
-    //Default font family
-    // fontFamily: FontFamily.inter,
-
-    //Text theme for configure typography of app
-    textTheme: textTheme.apply(
-      bodyColor: colorScheme.onSurface,
-      displayColor: appColors.primary,
-    ),
-
-    //Scffold background color of the app
-    scaffoldBackgroundColor: appColors.surfaceColor,
-
-    //Canvas color
-    canvasColor: colorScheme.surfaceContainer,
-
-    //Bottom navigation bar theme
-    bottomNavigationBarTheme: BottomNavigationBarThemeData(
-      elevation: 0,
-      backgroundColor: appColors.surfaceColor,
-      selectedItemColor: appColors.primary,
-      unselectedItemColor: appColors.onSurface?.withOpacity(0.5),
-      showSelectedLabels: false,
-      showUnselectedLabels: false,
-      type: BottomNavigationBarType.fixed,
-    ),
-
-    //Button theme
-    buttonTheme: ButtonThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(45)),
-    ),
-
-    //Appbar theme
-    appBarTheme: AppBarTheme(
-      scrolledUnderElevation: 0,
-      backgroundColor: appColors.appBarColor,
-      iconTheme: IconThemeData(color: appColors.onSurface),
-    ),
-  );
 }
 ''';
 
-String cleanThemeServiceContent = '''
-import 'package:flutter/material.dart';
-
-class ThemeService {
-  static ValueNotifier<bool> isDarkThemeNotifier = ValueNotifier<bool>(false);
-
-  static void toggleTheme() {
-    isDarkThemeNotifier.value = !isDarkThemeNotifier.value;
-  }
-
-  static void setTheme({required bool isDark}) {
-    isDarkThemeNotifier.value = isDark;
-  }
-}
-''';
-
-String cleanSnackBarContent = '''
+String cleanSnackBarContent = r'''
 import 'package:flutter/material.dart';
 import '../../core/extensions/theme_ext.dart';
 
+/// Shape and behaviour come from `ThemeData.snackBarTheme` (see `AppTheme`).
 class AppSnackBar {
   static void showSnackBar(
     BuildContext context, {
@@ -452,31 +463,32 @@ class AppSnackBar {
     bool isError = false,
     Duration duration = const Duration(seconds: 3),
   }) {
-    final appColors = context.appColors;
+    final background = isError
+        ? context.colorScheme.error
+        : context.appColors.success;
+    final foreground = isError
+        ? context.colorScheme.onError
+        : context.appColors.onSuccess;
 
-    ScaffoldMessenger.of(context).removeCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: context.bodyMedium(color: appColors?.kWhite ?? Colors.white),
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message, style: context.bodyMedium(color: foreground)),
+          backgroundColor: background,
+          duration: duration,
         ),
-        backgroundColor: isError
-            ? (appColors?.errorRed ?? Colors.red)
-            : Colors.green,
-        duration: duration,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
+      );
   }
 }
 ''';
 
-String cleanCustomTextFieldContent = '''
+String cleanCustomTextFieldContent = r'''
 import 'package:flutter/material.dart';
 import '../../core/extensions/theme_ext.dart';
 
+/// Labelled text field with form validation. Borders, hint style and error
+/// style come from `ThemeData.inputDecorationTheme` (see `AppTheme`).
 class CustomTextField extends FormField<String> {
   final TextEditingController controller;
   final String hintText;
@@ -486,9 +498,6 @@ class CustomTextField extends FormField<String> {
   final bool isPassword;
   final bool isPasswordVisible;
   final VoidCallback? onVisibilityToggle;
-  final Color? primaryColor;
-  final Color? surfaceColor;
-  final Color? onSurfaceColor;
   final TextInputType? keyboardType;
   final int? maxLines;
 
@@ -502,9 +511,6 @@ class CustomTextField extends FormField<String> {
     this.isPassword = false,
     this.isPasswordVisible = false,
     this.onVisibilityToggle,
-    this.primaryColor,
-    this.surfaceColor,
-    this.onSurfaceColor,
     this.keyboardType,
     super.validator,
     this.maxLines,
@@ -514,101 +520,51 @@ class CustomTextField extends FormField<String> {
          builder: (FormFieldState<String> state) {
            return Builder(
              builder: (context) {
-               final colors = context.appColors;
-               final primary = primaryColor ?? colors?.primary ?? Colors.green;
-               final onSurface =
-                   onSurfaceColor ??
-                   colors?.onSurface ??
-                   Theme.of(context).colorScheme.onSurface;
-               final errorColor =
-                   colors?.errorRed ?? Theme.of(context).colorScheme.error;
+               final iconColor = context.appColors.textMuted;
 
                return Column(
                  crossAxisAlignment: CrossAxisAlignment.start,
                  children: [
                    if (label != null) ...[
-                     Align(
-                       alignment: Alignment.centerLeft,
-                       child: Padding(
-                         padding: const EdgeInsets.only(left: 4),
-                         child: Text(
-                           label.toUpperCase(),
-                           style: context.labelMedium(
-                             color: onSurface.withValues(alpha: 0.8),
-                             fontWeight: FontWeight.w500,
-                           ),
+                     Padding(
+                       padding: const EdgeInsets.only(left: 4),
+                       child: Text(
+                         label.toUpperCase(),
+                         style: context.labelMedium(
+                           color: context.colorScheme.onSurfaceVariant,
+                           fontWeight: FontWeight.w500,
                          ),
                        ),
                      ),
                      const SizedBox(height: 8),
                    ],
-                   Container(
-                     decoration: BoxDecoration(
-                       borderRadius: BorderRadius.circular(16),
-                       border: Border.all(
-                         color: onSurface.withValues(alpha: 0.5),
-                       ),
-                     ),
-                     child: TextField(
-                       maxLines: isPassword ? 1 : maxLines,
-                       controller: controller,
-                       keyboardType: keyboardType,
-                       obscureText: isPassword && !isPasswordVisible,
-                       style: context.bodyMedium(color: onSurface),
-                       cursorColor: primary,
-                       onChanged: (text) {
-                         state.didChange(text);
-                       },
-                       decoration: InputDecoration(
-                         hintText: hintText,
-                         hintStyle: context.bodyMedium(
-                           color: onSurface.withValues(alpha: 0.5),
-                         ),
-                         prefixIcon: icon != null
-                             ? Icon(
-                                 icon,
-                                 color: onSurface.withValues(alpha: 0.4),
-                               )
-                             : null,
-                         suffixIcon:
-                             suffixIcon ??
-                             (isPassword
-                                 ? IconButton(
-                                     icon: Icon(
-                                       isPasswordVisible
-                                           ? Icons.visibility
-                                           : Icons.visibility_off,
-                                       color: onSurface.withValues(alpha: 0.4),
-                                     ),
-                                     onPressed: onVisibilityToggle,
-                                   )
-                                 : null),
-                         border: InputBorder.none,
-                         contentPadding: const EdgeInsets.symmetric(
-                           horizontal: 16,
-                           vertical: 16,
-                         ),
-                         enabledBorder: OutlineInputBorder(
-                           borderRadius: BorderRadius.circular(16),
-                           borderSide: const BorderSide(
-                             color: Colors.transparent,
-                           ),
-                         ),
-                         focusedBorder: OutlineInputBorder(
-                           borderRadius: BorderRadius.circular(16),
-                           borderSide: BorderSide(color: primary, width: 1.0),
-                         ),
-                       ),
+                   TextField(
+                     maxLines: isPassword ? 1 : maxLines,
+                     controller: controller,
+                     keyboardType: keyboardType,
+                     obscureText: isPassword && !isPasswordVisible,
+                     onChanged: state.didChange,
+                     decoration: InputDecoration(
+                       hintText: hintText,
+                       errorText: state.errorText,
+                       prefixIcon: icon != null
+                           ? Icon(icon, color: iconColor)
+                           : null,
+                       suffixIcon:
+                           suffixIcon ??
+                           (isPassword
+                               ? IconButton(
+                                   icon: Icon(
+                                     isPasswordVisible
+                                         ? Icons.visibility
+                                         : Icons.visibility_off,
+                                     color: iconColor,
+                                   ),
+                                   onPressed: onVisibilityToggle,
+                                 )
+                               : null),
                      ),
                    ),
-                   if (state.hasError)
-                     Padding(
-                       padding: const EdgeInsets.only(top: 6.0, left: 4.0),
-                       child: Text(
-                         state.errorText!,
-                         style: context.labelSmall(color: errorColor),
-                       ),
-                     ),
                  ],
                );
              },
@@ -618,18 +574,20 @@ class CustomTextField extends FormField<String> {
 }
 ''';
 
-String cleanGenericButtonContent = '''
+String cleanGenericButtonContent = r'''
 import 'package:flutter/material.dart';
-import '../../core/extensions/theme_ext.dart';
 
+/// Primary action button. Default look comes from
+/// `ThemeData.elevatedButtonTheme` (see `AppTheme`); the colour/size
+/// parameters are optional overrides.
 class GenericButton extends StatelessWidget {
   final VoidCallback onPressed;
   final String text;
   final Color? backgroundColor;
   final Color? foregroundColor;
   final double width;
-  final double height;
-  final double borderRadius;
+  final double? height;
+  final double? borderRadius;
   final bool isLoading;
   final IconData? icon;
 
@@ -640,69 +598,59 @@ class GenericButton extends StatelessWidget {
     this.backgroundColor,
     this.foregroundColor,
     this.width = double.infinity,
-    this.height = 56,
-    this.borderRadius = 16,
+    this.height,
+    this.borderRadius,
     this.isLoading = false,
     this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final primary = backgroundColor ?? colors?.primary ?? Colors.green;
-    final onPrimary = foregroundColor ?? Colors.white;
+    final colorScheme = Theme.of(context).colorScheme;
+    final background = backgroundColor ?? colorScheme.primary;
+    final foreground = foregroundColor ?? colorScheme.onPrimary;
 
     return SizedBox(
       width: width,
-      height: height,
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
-        style:
-            ElevatedButton.styleFrom(
-              backgroundColor: primary,
-              foregroundColor: onPrimary,
-              elevation: 0,
-              shadowColor: primary.withValues(alpha: 0.3),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(borderRadius),
-              ),
-            ).copyWith(
-              shadowColor: WidgetStateProperty.all(
-                primary.withValues(alpha: 0.3),
-              ),
-              elevation: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.hovered) && !isLoading) {
-                  return 8;
-                }
-                return 0;
-              }),
-            ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: background,
+          foregroundColor: foreground,
+          // Keep the button coloured while loading instead of greying it out.
+          disabledBackgroundColor: isLoading ? background : null,
+          disabledForegroundColor: isLoading ? foreground : null,
+          minimumSize: height != null ? Size.fromHeight(height!) : null,
+          shape: borderRadius != null
+              ? RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(borderRadius!),
+                )
+              : null,
+        ).copyWith(
+          shadowColor: WidgetStatePropertyAll(
+            background.withValues(alpha: 0.3),
+          ),
+          elevation: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.hovered) && !isLoading ? 8 : 0,
+          ),
+        ),
         child: isLoading
             ? SizedBox(
                 height: 24,
                 width: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(onPrimary),
+                  color: foreground,
                 ),
               )
             : Row(
                 mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    text,
-                    style: context
-                        .labelLarge(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: onPrimary,
-                        )
-                        .copyWith(letterSpacing: 0.5),
-                  ),
+                  Text(text),
                   if (icon != null) ...[
                     const SizedBox(width: 8),
-                    Icon(icon, color: onPrimary, size: 20),
+                    Icon(icon, size: 20),
                   ],
                 ],
               ),
@@ -712,7 +660,7 @@ class GenericButton extends StatelessWidget {
 }
 ''';
 
-String cleanSampleScreenContent = '''
+String cleanSampleScreenContent = r'''
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../common/ui_utils/snack_bar.dart';
@@ -720,7 +668,7 @@ import '../../../../common/widgets/custom_text_field.dart';
 import '../../../../common/widgets/generic_button.dart';
 import '../../../../common/widgets/loading.dart';
 import '../../../../core/extensions/theme_ext.dart';
-import '../../../../core/theme/theme_service.dart';
+import '../../../../core/theme/theme_cubit.dart';
 import '../../domain/entities/user_entity.dart';
 import '../blocs/sample_bloc/sample_bloc.dart';
 import '../widgets/header_section.dart';
@@ -744,33 +692,46 @@ class _SampleScreenState extends State<SampleScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final appColors = context.appColors;
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
 
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      body: BlocListener<SampleBloc, SampleState>(
-        listener: (context, state) {
-          if (state.userResponse != null) {
-            _showGreetingDialog(context, state.userResponse!);
-            context.read<SampleBloc>().add(
-              const SampleEvent.clearUserResponse(),
-            );
-          }
-          if (state.userError != null) {
-            AppSnackBar.showSnackBar(
+      body: MultiBlocListener(
+        listeners: [
+          BlocListener<SampleBloc, SampleState>(
+            listenWhen: (prev, curr) =>
+                prev.userResponse != curr.userResponse &&
+                curr.userResponse != null,
+            listener: (context, state) {
+              _showGreetingDialog(context, state.userResponse!);
+              context.read<SampleBloc>().add(
+                const SampleEvent.clearUserResponse(),
+              );
+            },
+          ),
+          BlocListener<SampleBloc, SampleState>(
+            listenWhen: (prev, curr) =>
+                prev.userError != curr.userError && curr.userError != null,
+            listener: (context, state) => AppSnackBar.showSnackBar(
               context,
               message: state.userError!,
               isError: true,
-            );
-          }
-          if (state.cliError != null) {
-            AppSnackBar.showSnackBar(
+            ),
+          ),
+          BlocListener<SampleBloc, SampleState>(
+            listenWhen: (prev, curr) =>
+                prev.cliError != curr.cliError && curr.cliError != null,
+            listener: (context, state) => AppSnackBar.showSnackBar(
               context,
               message: state.cliError!,
               isError: true,
-            );
-          }
-        },
+            ),
+          ),
+        ],
         child: BlocBuilder<SampleBloc, SampleState>(
           builder: (context, state) {
             return Loading(
@@ -792,9 +753,9 @@ class _SampleScreenState extends State<SampleScreen> {
                                 Align(
                                   alignment: Alignment.centerRight,
                                   child: IconButton(
-                                    onPressed: () {
-                                      ThemeService.toggleTheme();
-                                    },
+                                    onPressed: () => context
+                                        .read<ThemeCubit>()
+                                        .toggle(Theme.of(context).brightness),
                                     icon: Icon(
                                       context.isDarkTheme
                                           ? Icons.light_mode
@@ -821,7 +782,7 @@ class _SampleScreenState extends State<SampleScreen> {
                                   "This project is initialized with easy_init_cli. This sample feature demonstrates API call flow and UI styling. Once you understand the flow, you can remove this feature and start implementing your own.",
                                   textAlign: TextAlign.center,
                                   style: context.bodySmall(
-                                    color: appColors?.subtext ?? Colors.grey,
+                                    color: context.appColors.textMuted,
                                   ),
                                 ),
                               ],
@@ -841,8 +802,10 @@ class _SampleScreenState extends State<SampleScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'easy_init_cli : v\${state.cliDetails?.latestVersion ?? ''}',
-                        style: context.bodySmall(color: appColors?.subtext),
+                        'easy_init_cli : v${state.cliDetails?.latestVersion ?? ''}',
+                        style: context.bodySmall(
+                          color: context.appColors.textMuted,
+                        ),
                       ),
                     ],
                   ),
@@ -869,19 +832,15 @@ class _SampleScreenState extends State<SampleScreen> {
   }
 
   void _showGreetingDialog(BuildContext context, UserEntity data) {
-    final appColors = context.appColors;
     showDialog(
       context: context,
       builder: (context) {
+        // Background and shape come from ThemeData.dialogTheme.
         return AlertDialog(
-          backgroundColor: appColors?.surfaceColor ?? Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
           title: Text(
             _getGreeting(),
             style: context.headlineSmall(
-              color: appColors?.primary ?? Colors.black,
+              color: context.colorScheme.primary,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -890,17 +849,15 @@ class _SampleScreenState extends State<SampleScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "Message: \${data.message ?? 'No Message'}",
-                style: context.bodyMedium(
-                  color: appColors?.onSurface ?? Colors.black87,
-                ),
+                "Message: ${data.message ?? 'No Message'}",
+                style: context.bodyMedium(),
               ),
               if (data.serverInfo != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  "Server: \${data.serverInfo?.platform}",
+                  "Server: ${data.serverInfo?.platform}",
                   style: context.labelSmall(
-                    color: appColors?.subtext ?? Colors.grey,
+                    color: context.appColors.textMuted,
                   ),
                 ),
               ],
@@ -908,15 +865,8 @@ class _SampleScreenState extends State<SampleScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(
-                "OK",
-                style: context.labelLarge(
-                  color: appColors?.primary ?? Colors.blue,
-                ),
-              ),
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text("OK"),
             ),
           ],
         );
@@ -926,7 +876,7 @@ class _SampleScreenState extends State<SampleScreen> {
 }
 ''';
 
-String cleanHeaderSectionContent = '''
+String cleanHeaderSectionContent = r'''
 import 'package:flutter/material.dart';
 import '../../../../core/extensions/theme_ext.dart';
 
@@ -935,28 +885,25 @@ class HeaderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appColors = context.appColors;
+    final primary = context.colorScheme.primary;
     return Column(
       children: [
         Container(
           width: 64,
           height: 64,
           decoration: BoxDecoration(
-            color: appColors?.primary?.withValues(alpha: 0.1),
+            color: primary.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: appColors?.primary?.withValues(alpha: 0.3) ?? Colors.blue,
-            ),
+            border: Border.all(color: primary.withValues(alpha: 0.3)),
             boxShadow: [
               BoxShadow(
-                color:
-                    appColors?.primary?.withValues(alpha: 0.3) ?? Colors.blue,
+                color: primary.withValues(alpha: 0.3),
                 blurRadius: 15,
                 spreadRadius: -3,
               ),
             ],
           ),
-          child: Icon(Icons.terminal, color: appColors?.primary, size: 32),
+          child: Icon(Icons.terminal, color: primary, size: 32),
         ),
         const SizedBox(height: 16),
         Text(
@@ -970,8 +917,7 @@ class HeaderSection extends StatelessWidget {
           "PROJECT INITIALIZATION",
           style: context
               .labelSmall(
-                color:
-                    appColors?.primary?.withValues(alpha: 0.6) ?? Colors.grey,
+                color: primary.withValues(alpha: 0.6),
                 fontWeight: FontWeight.w500,
               )
               .copyWith(letterSpacing: 1.5),
@@ -1326,4 +1272,217 @@ sealed class SampleState with _\$SampleState {
 
   factory SampleState.initial() => const SampleState();
 }
+''';
+
+String cleanAppPaletteContent = r'''
+import 'package:flutter/material.dart';
+
+/// Raw brand colour values.
+///
+/// This is the **only** place hex colour values should live. Widgets must never
+/// use [AppPalette] directly — read colours from `context.colorScheme`
+/// (Material roles) or `context.appColors` (app-specific roles) instead, so
+/// light/dark mode keeps working.
+///
+/// To rebrand the app, change the values here.
+abstract final class AppPalette {
+  //TODO: replace with your brand colours
+  // Brand
+  static const Color brandBlue = Color(0xFF135BEC);
+  static const Color brandMint = Color(0xFFD3F5B7);
+  static const Color brandTeal = Color(0xFF1DE9B6);
+
+  // Neutrals
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color black = Color(0xFF000000);
+  static const Color grey50 = Color(0xFFF6F6F8);
+  static const Color slate300 = Color(0xFFCBD5E1);
+  static const Color slate400 = Color(0xFF94A3B8);
+  static const Color slate500 = Color(0xFF64748B);
+  static const Color slate700 = Color(0xFF334155);
+  static const Color dark800 = Color(0xFF1F1F1F);
+  static const Color dark900 = Color(0xFF101622);
+
+  // Status
+  static const Color errorLight = Color(0xFFFF3B30);
+  static const Color errorDark = Color(0xFFFF453A);
+  static const Color successLight = Color(0xFF2E7D32);
+  static const Color successDark = Color(0xFF66BB6A);
+  static const Color warningLight = Color(0xFFED6C02);
+  static const Color warningDark = Color(0xFFFFA726);
+}
+''';
+
+String cleanThemeCubitContent = r'''
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
+
+/// Holds the app's current [ThemeMode].
+///
+/// The selected mode is **not persisted**. To remember the user's choice,
+/// inject a storage service (e.g. `SharedPrefsServices`), read the saved mode
+/// in the constructor / an `init()` method, and save it in [setThemeMode].
+@lazySingleton
+class ThemeCubit extends Cubit<ThemeMode> {
+  ThemeCubit() : super(ThemeMode.light);
+
+  void setThemeMode(ThemeMode mode) {
+    //TODO: persist [mode] here if needed
+    emit(mode);
+  }
+
+  /// Switches to the opposite of the brightness currently on screen.
+  ///
+  /// Pass `Theme.of(context).brightness` so this also works when the mode is
+  /// [ThemeMode.system].
+  void toggle(Brightness current) {
+    setThemeMode(
+      current == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
+    );
+  }
+}
+''';
+
+String cleanThemeBarrelContent = r'''
+export './app_colors.dart';
+export './app_palette.dart';
+export './app_theme.dart';
+export './theme_cubit.dart';
+export './typography/typography.dart';
+''';
+
+String cleanThemeExtContent = r'''
+import 'package:flutter/material.dart';
+
+import '../theme/app_colors.dart';
+
+/// [TextThemeExt] - A custom extension on `BuildContext` to access
+/// TextStyle easily with build context
+extension TextThemeExt on BuildContext {
+  TextTheme textTheme() => Theme.of(this).textTheme;
+
+  TextStyle displayLarge(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .displayLarge!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle displayMedium(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .displayMedium!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle displaySmall(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .displaySmall!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle headlineLarge(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .headlineLarge!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle headlineMedium(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .headlineMedium!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle headlineSmall(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .headlineSmall!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle titleLarge(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .titleLarge!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle titleMedium(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .titleMedium!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle titleSmall(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .titleSmall!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle bodyLarge(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .bodyLarge!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle bodyMedium(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .bodyMedium!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle bodySmall(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .bodySmall!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle labelSmall(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .labelSmall!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle labelMedium(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .labelMedium!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+
+  TextStyle labelLarge(
+          {Color? color, double? fontSize, FontWeight? fontWeight}) =>
+      Theme.of(this)
+          .textTheme
+          .labelLarge!
+          .copyWith(color: color, fontSize: fontSize, fontWeight: fontWeight);
+}
+
+
+extension ThemeContext on BuildContext {
+  ThemeData get theme => Theme.of(this);
+  bool get isDarkTheme => Theme.of(this).brightness == Brightness.dark;
+  double get screenWidth => MediaQuery.sizeOf(this).width;
+  double get screenHeight => MediaQuery.sizeOf(this).height;
+
+  /// Material colour roles (primary, surface, onSurface, error, ...).
+  /// These already adapt to light/dark mode.
+  ColorScheme get colorScheme => Theme.of(this).colorScheme;
+
+  /// App-specific colour roles (success, warning, textMuted, border, ...).
+  /// Registered on both light and dark themes in `AppTheme`.
+  AppColors get appColors => Theme.of(this).extension<AppColors>()!;
+}
+
+
 ''';

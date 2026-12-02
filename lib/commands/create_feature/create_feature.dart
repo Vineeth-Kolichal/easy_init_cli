@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:dcli/dcli.dart' as dcli;
 import 'package:easy_init_cli/core/structure/models/structure.dart';
 import 'package:easy_init_cli/functions/find_current_architecture.dart';
 import 'package:easy_init_cli/utils/user_input.dart';
 import 'package:easy_init_cli/interfaces/command.dart';
+import 'package:easy_init_cli/utils/terminal_ui.dart';
 import 'package:recase/recase.dart';
 
 import '../../core/structure/export_structure.dart';
@@ -19,41 +21,74 @@ class CreateFeature extends Command {
   Future<void> execute() async {
     final arch = findCurrentArchitecture();
     if (arch == null) {
-      redLog(
-          "[ERROR] project is not initialized or 'easy_init_...' file is missing from root folder");
-    } else {
-      if (name != '') {
-        featureName = name;
-      } else {
-        featureName = UserInput.askQuestion("Feature name", "home");
-      }
-      var isExist = await isFeatureExist(featureName.snakeCase, arch);
-      if (isExist == true) {
-        redLog(
-            "[ERROR] Feature with name '$featureName' already exist, retry with different name");
-      } else if (isExist == false) {
-        if (arch == 'tdd-brf') {
-          _createFeature(
-              structure: TddCleanStructure(), featureName: featureName);
-        } else if (arch == "mvvm-feature") {
-          _createFeature(structure: MvvmStructure(), featureName: featureName);
-        } else if (arch == "mvc-grl") {
-          _createFeature(
-              structure: MvcGetXStructure(), featureName: featureName);
-        }
-      } else {
-        redLog("[ERROR] feature creation failed");
-      }
+      TerminalUi.error(
+        "Project is not initialized.",
+        hint:
+            "Run 'easy init' first (easy_init.json is missing from the project root).",
+      );
+      return;
     }
+
+    TerminalUi.header("⚡ easy create feature");
+    print("");
+    if (name != '') {
+      featureName = name;
+    } else {
+      featureName = UserInput.askQuestion("Feature name", "home");
+      print("");
+    }
+
+    final isExist = await isFeatureExist(featureName.snakeCase, arch);
+    if (isExist == true) {
+      TerminalUi.error(
+        "Feature '${featureName.snakeCase}' already exists.",
+        hint: "Retry with a different name.",
+      );
+      return;
+    }
+    if (isExist == null) {
+      TerminalUi.error(
+          "Feature creation failed: unsupported architecture '$arch'.");
+      return;
+    }
+
+    final Structure structure;
+    if (arch == 'tdd-brf') {
+      structure = TddCleanStructure();
+    } else if (arch == "mvvm-feature") {
+      structure = MvvmStructure();
+    } else {
+      structure = MvcGetXStructure();
+    }
+    await _createFeature(structure: structure, featureName: featureName);
   }
 
-  void _createFeature(
-      {required Structure structure, required String featureName}) {
-    blueLog("Creating $featureName feature");
-    List<Directory> directories = structure.featureStructure.values.toList();
-    createListDirectories(directories);
-    createFiles(structure.featureFiles);
-    greenLog("Successfully created $featureName feature");
+  Future<void> _createFeature({
+    required Structure structure,
+    required String featureName,
+  }) async {
+    final files = structure.featureFiles;
+    await TerminalUi.task(
+      "Creating ${dcli.white(featureName.snakeCase, bold: true)} feature",
+      () async {
+        createListDirectories(structure.featureStructure.values.toList());
+        await createFiles(files);
+      },
+    );
+
+    const maxShown = 12;
+    final root = Directory.current.path;
+    for (final f in files.take(maxShown)) {
+      var path = f.filePath;
+      if (path.startsWith(root)) path = path.substring(root.length + 1);
+      print(dcli.grey("    + $path"));
+    }
+    if (files.length > maxShown) {
+      print(dcli.grey("    … and ${files.length - maxShown} more files"));
+    }
+    print("");
+    TerminalUi.success(
+        "Feature ${dcli.white(featureName.snakeCase, bold: true)} ready ${dcli.grey('(${files.length} files)')}");
   }
 
   Future<bool?> isFeatureExist(String featureName, String arch) async {
