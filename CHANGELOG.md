@@ -1,3 +1,29 @@
+## 1.3.2
+  - **AI-Assisted Coding (Clean Architecture - BLoC)**:
+    - `easy init` now generates `AGENTS.md` and `CLAUDE.md` in the project root.
+    - Added Claude Code skills in `.claude/skills/`: `create-feature`, `api-integration`, `build-ui` and `write-tests`.
+    - Added agent rules in `.agents/rules/`: `architecture`, `theming`, `ui-structure` and `testing`.
+    - New `ai_docs/ui_guide.md` and `ai_docs/testing_guide.md`; `styling_guide.md` and `api_flow_guide.md` rewritten.
+  - **Theme System Rewrite (Clean Architecture - BLoC)**:
+    - New `AppPalette` as the single source of raw colours, with `ColorScheme` seeded from the brand colour.
+    - `AppColors` is now a `ThemeExtension` with app-specific tokens (`success`, `warning`, `textMuted`, `border`, ...).
+    - `AppTheme` now provides cached `light`/`dark` themes with component themes (buttons, inputs, dialogs, snackbars, cards, app bar, bottom nav).
+    - New `ThemeCubit` for theme mode switching replaces `ThemeService`.
+    - Common widgets (`GenericButton`, `CustomTextField`, `Loading`, SnackBar) and the sample feature now use the theme instead of hardcoded colours.
+  - **FCM Services (`easy create services`)**:
+    - Rewritten `fcm_services.dart`: background message handler, duplicate-init guard, dedicated Android notification channel, app-launch-from-notification handling and safe payload decoding.
+    - Foreground notifications are shown only on Android; data-only messages are skipped.
+    - Installs `flutter_local_notifications:^23.0.1` for the named-parameter API used by the template.
+  - **Improved Terminal UI**:
+    - Loading spinners with elapsed time for long-running tasks (`flutter pub add`, `pub get`, `build_runner`, `flutter create`, update).
+    - Step counters, ✔ / ✖ status lines, summary boxes and "next steps" hints across all commands.
+    - Command output is hidden while a task runs and shown only when it fails.
+  - **Bug Fixes**:
+    - `easy init` stops on dependency errors without writing `easy_init.json`, so it can be re-run.
+    - `easy build` now waits for `build_runner` to finish.
+    - `easy update` no longer reports success when the update fails, and shows the old → new version.
+    - `easy create services` now shows an error when the project is not initialized.
+
 ## 1.3.1
   - **Documentation Enhancements**:
     - Updated README.md with a new layout, directing users to the official documentation site.
